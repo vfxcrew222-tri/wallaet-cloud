@@ -34,59 +34,67 @@ def _auto_idle():
         S["last_video_id"]=None; S["otp"]=""; S["mismatch"]=False; S["mode"]="mvp"
         S["last"]=time.time()
 
+# ============================================================================
+# UI THEME — "Ring-style" clean light + black/gold (decided design package)
+# Tokens: bg #F6F6F4, card #fff, ink #1A1A1C, sub #9A9A95, line #EDEDE8,
+#         gold #B8902E, green #2E7D5B, red #C0392B. Font Inter.
+# Old class names kept + old css vars aliased so all JS markup keeps working.
+# ============================================================================
 CSS = """
 <meta name='viewport' content='width=device-width,initial-scale=1'>
-<link href='https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap' rel='stylesheet'>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap' rel='stylesheet'>
 <style>
- :root{--gold:#C9A24B;--goldl:#E6C976;--bk:#0B0B0C;--pan:#16161A;--pan2:#1E1E24;--wh:#F4F1EA;--gr:#9A968C;--grn:#6FA07A;--red:#C0563F;--blu:#5B8DEF}
+ :root{--bg:#F6F6F4;--card:#FFFFFF;--ink:#1A1A1C;--sub:#9A9A95;--line:#EDEDE8;
+  --gold:#B8902E;--goldl:#D9B45A;--green:#2E7D5B;--red:#C0392B;
+  --grn:#2E7D5B;--gr:#9A9A95;--wh:#1A1A1C;--bk:#241C08;--pan:#FFFFFF;--pan2:#FAFAF8;--blu:#5B8DEF}
  *{box-sizing:border-box;margin:0;padding:0}
- body{font-family:'Sora',-apple-system,Segoe UI,Roboto,sans-serif;background:#000;color:var(--wh);min-height:100vh;display:flex;justify-content:center;align-items:flex-start}
- .phone{width:100%;max-width:430px;min-height:100vh;background:radial-gradient(circle at 50% -8%,#1a1a24,#0B0B0C 55%);position:relative;padding:0 0 30px;overflow:hidden}
- .nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:16px 20px 14px;background:rgba(11,11,12,.9);backdrop-filter:blur(14px);border-bottom:1px solid #1e1e24}
+ body{font-family:'Inter',-apple-system,Segoe UI,Roboto,sans-serif;background:#E7E7E3;color:var(--ink);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;-webkit-font-smoothing:antialiased}
+ .phone{width:100%;max-width:430px;min-height:100vh;background:var(--bg);position:relative;padding:0 0 30px;overflow:hidden}
+ .nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:16px 20px 14px;background:rgba(246,246,244,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
  .nav .l{display:flex;align-items:center;gap:9px}
- .nav .dotL{width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn)}
- .nav .logo{font-size:17px;font-weight:800;letter-spacing:3px;color:var(--gold)}
- .nav .role{font-size:11px;color:var(--gr);margin-top:1px}
+ .nav .dotL{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(46,125,91,.45)}
+ .nav .logo{font-size:17px;font-weight:800;letter-spacing:3px;color:var(--ink)}
+ .nav .role{font-size:11px;color:var(--sub);margin-top:1px}
  .pill{padding:5px 13px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.5px}
- .p-mvp{background:#2a2410;color:var(--gold)} .p-flex{background:#12261a;color:var(--grn)}
+ .p-mvp{background:rgba(184,144,46,.14);color:var(--gold)} .p-flex{background:rgba(46,125,91,.14);color:var(--green)}
  .body{padding:20px}
- .lbl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gr);margin:16px 4px 8px;font-weight:600}
- .card{background:linear-gradient(160deg,#191920,#141418);border:1px solid #26262c;border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
- .gold{border-color:rgba(201,162,75,.5)}
- input,select{width:100%;padding:15px;border-radius:12px;border:1px solid #2e2e36;background:#0c0c10;color:var(--wh);font-size:15px;font-family:inherit}
+ .lbl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--sub);margin:16px 4px 8px;font-weight:600}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 6px 22px rgba(20,20,25,.05)}
+ .gold{border-color:rgba(184,144,46,.45)}
+ input,select{width:100%;padding:15px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-family:inherit}
  input:focus,select:focus{outline:none;border-color:var(--gold)}
- button{width:100%;padding:16px;border:none;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;margin-top:14px;transition:.15s;font-family:inherit}
+ button{width:100%;padding:16px;border:none;border-radius:16px;font-size:16px;font-weight:800;cursor:pointer;margin-top:14px;transition:.15s;font-family:inherit}
  button:active{transform:scale(.97)}
- .b-gold{background:linear-gradient(135deg,var(--goldl),var(--gold));color:#0B0B0C;box-shadow:0 8px 24px rgba(201,162,75,.25)}
- .b-grn{background:linear-gradient(135deg,#7FB98A,var(--grn));color:#04120a;box-shadow:0 8px 24px rgba(111,160,122,.3)}
- .b-red{background:#26262c;color:#e88;border:1px solid #402424} .b-dark{background:#1e1e24;color:var(--wh);border:1px solid #2e2e36}
+ .b-gold{background:linear-gradient(135deg,var(--goldl),var(--gold));color:#241C08;box-shadow:0 8px 20px rgba(184,144,46,.3)}
+ .b-grn{background:linear-gradient(135deg,#3C9A6E,var(--green));color:#fff;box-shadow:0 8px 20px rgba(46,125,91,.28)}
+ .b-red{background:#fff;color:var(--red);border:1px solid rgba(192,57,43,.3)} .b-dark{background:#fff;color:var(--ink);border:1px solid var(--line)}
  .hero{text-align:center;padding:26px 14px 18px}
- .hero .em{font-size:60px;filter:drop-shadow(0 6px 20px rgba(201,162,75,.35))}
- .hero .t{font-size:19px;font-weight:700;margin-top:12px} .hero .s{font-size:13px;color:var(--gr);margin-top:6px}
- .st{text-align:center;padding:30px 16px;border-radius:16px;background:#0c0c10;font-size:16px;border:1px solid #1e1e24}
+ .hero .em{font-size:60px}
+ .hero .t{font-size:19px;font-weight:700;margin-top:12px;color:var(--ink)} .hero .s{font-size:13px;color:var(--sub);margin-top:6px}
+ .st{text-align:center;padding:30px 16px;border-radius:16px;background:#FAFAF8;font-size:16px;border:1px solid var(--line);color:var(--ink)}
  .st .em{font-size:44px;display:block;margin-bottom:12px}
  .big{font-size:52px;font-weight:800;color:var(--gold);line-height:1;letter-spacing:-1px}
- .muted{color:var(--gr);font-size:12.5px} .row{display:flex;gap:12px} .row>*{flex:1}
- .badge{display:inline-flex;align-items:center;gap:6px;background:#0c0c10;border:1px solid #2a2a30;padding:9px 14px;border-radius:12px;font-size:13px;margin:5px 5px 0 0;font-weight:600}
+ .muted{color:var(--sub);font-size:12.5px} .row{display:flex;gap:12px} .row>*{flex:1}
+ .badge{display:inline-flex;align-items:center;gap:6px;background:#FAFAF8;border:1px solid var(--line);padding:9px 14px;border-radius:12px;font-size:13px;margin:5px 5px 0 0;font-weight:600;color:var(--ink)}
  .steps{display:flex;justify-content:space-between;align-items:center;margin:4px 0 20px;padding:0 6px}
- .dot{width:30px;height:30px;border-radius:50%;background:#1e1e24;color:var(--gr);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid #2a2a30;transition:.3s}
- .dot.on{background:var(--gold);color:#0B0B0C;border-color:var(--gold);box-shadow:0 0 16px rgba(201,162,75,.5);transform:scale(1.12)}
- .dot.done{background:var(--grn);color:#04120a;border-color:var(--grn)}
- .line{flex:1;height:3px;background:#1e1e24;margin:0 4px;border-radius:2px}
- .dcard{background:linear-gradient(160deg,#14211a,#0f1712);border:1px solid rgba(111,160,122,.4);border-left:4px solid var(--grn);border-radius:16px;padding:20px}
- .photo{height:130px;border-radius:14px;background:linear-gradient(135deg,#1a1a22,#12121a);border:1px dashed #33333a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gr);font-size:13px;margin-top:14px;gap:6px}
+ .dot{width:30px;height:30px;border-radius:50%;background:#F0F0EC;color:var(--sub);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid var(--line);transition:.3s}
+ .dot.on{background:var(--gold);color:#241C08;border-color:var(--gold);box-shadow:0 0 16px rgba(184,144,46,.4);transform:scale(1.12)}
+ .dot.done{background:var(--green);color:#fff;border-color:var(--green)}
+ .line{flex:1;height:3px;background:var(--line);margin:0 4px;border-radius:2px}
+ .dcard{background:#F1F8F3;border:1px solid rgba(46,125,91,.3);border-left:4px solid var(--green);border-radius:16px;padding:20px}
+ .photo{height:130px;border-radius:14px;background:#F0F0EC;border:1px dashed #D8D8D2;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-size:13px;margin-top:14px;gap:6px}
  .modebox{font-size:12.5px;padding:13px 15px;border-radius:12px;margin-top:12px;line-height:1.5}
- .foot{text-align:center;color:#444;font-size:10px;margin-top:26px;letter-spacing:2px}
+ .foot{text-align:center;color:#C4C4BE;font-size:10px;margin-top:26px;letter-spacing:2px}
  a{color:var(--gold);text-decoration:none} .link-btn{display:block}
  #reader{border-radius:16px;overflow:hidden;border:2px solid var(--gold)}
  @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
- @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(111,160,122,.5)}50%{box-shadow:0 0 34px 8px rgba(111,160,122,.5)}}
+ @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(46,125,91,.28)}50%{box-shadow:0 0 26px 6px rgba(46,125,91,.22)}}
  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
  @keyframes slideup{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
- .blink{animation:blink 1s infinite} .active{animation:glow 1.4s infinite;border-color:var(--grn)!important}
+ .blink{animation:blink 1s infinite} .active{animation:glow 1.4s infinite;border-color:var(--green)!important}
  .pulse{animation:pulse 1.5s infinite} .anim{animation:slideup .4s ease}
- .notif{background:linear-gradient(160deg,#14211a,#0f1712);border:1px solid var(--grn);border-radius:18px;padding:22px;text-align:center;animation:glow 1.4s infinite}
- .ring{width:96px;height:96px;border-radius:50%;border:3px solid #1e1e24;border-top-color:var(--gold);margin:0 auto 8px;animation:spin 1s linear infinite}
+ .notif{background:#F1F8F3;border:1px solid rgba(46,125,91,.4);border-radius:18px;padding:22px;text-align:center;animation:glow 1.4s infinite}
+ .ring{width:96px;height:96px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);margin:0 auto 8px;animation:spin 1s linear infinite}
  @keyframes spin{to{transform:rotate(360deg)}}
  @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(15deg)}60%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}}
  .shake{animation:shake .6s ease-in-out infinite;transform-origin:top center}
@@ -117,8 +125,8 @@ def demo():
     </div>
     <div class='card'>
       <div class='lbl'>How the mode is decided</div>
-      <div class='modebox' style='background:#12261a;color:var(--grn)'><b>FLEX (auto-verify)</b> — Amazon, Flipkart. Platform is integrated, box auto-opens. No owner action.</div>
-      <div class='modebox' style='background:#2a2410;color:var(--gold)'><b>MVP (owner approves)</b> — Meesho & others. Not integrated, so the owner approves the delivery.</div>
+      <div class='modebox' style='background:#EAF4EE;color:var(--green)'><b>FLEX (auto-verify)</b> — Amazon, Flipkart. Platform is integrated, box auto-opens. No owner action.</div>
+      <div class='modebox' style='background:#F6EFDC;color:var(--gold)'><b>MVP (owner approves)</b> — Meesho & others. Not integrated, so the owner approves the delivery.</div>
       <div class='muted' style='margin-top:10px;text-align:center'>The courier just picks the platform — Wallaet decides the mode automatically.</div>
       <button class='b-red' onclick="fetch('/reset').then(()=>location.reload())">↺  Reset demo</button>
     </div>"""
@@ -131,7 +139,7 @@ def courier():
     <div id='sflex'>
       <div class='lbl' style='margin:2px 4px 12px'>📋 Amazon Flex · Aaj ki deliveries</div>
       <div id='stops'></div>
-      <div class='lbl' style='margin:20px 4px 10px'>📷 Doorstep pe Wallaet box mila? <span style='text-transform:none;letter-spacing:0;color:var(--gr)'>(other platforms — scan karo)</span></div>
+      <div class='lbl' style='margin:20px 4px 10px'>📷 Doorstep pe Wallaet box mila? <span style='text-transform:none;letter-spacing:0;color:var(--sub)'>(other platforms — scan karo)</span></div>
       <div id='mvpstops'></div>
     </div>
     <div id='s0' class='card gold anim' style='display:none;text-align:center'>
@@ -167,11 +175,11 @@ def courier():
     async function crefresh(){try{await fetch('/next');}catch(e){}location.reload();}  // manual refresh -> stops pe wapas
     function renderStops(){
       document.getElementById('stops').innerHTML=FLEXSTOPS.map((s,i)=>{
-        if(s.type=='door') return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:#e88'>🚪 Door</span></div><div class='muted' style='font-size:11px;margin-top:8px'>Hand to customer — no Wallaet box</div></div>";
-        return "<div class='card gold'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:var(--grn)'>📦 "+s.box+"</span></div><div class='muted' style='font-size:11px;margin:6px 0 2px'>"+s.plat+" Flex — auto (no OTP)</div><button class='b-gold' onclick='startStop("+i+")'>Deliver to this box</button></div>";
+        if(s.type=='door') return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:var(--red)'>🚪 Door</span></div><div class='muted' style='font-size:11px;margin-top:8px'>Hand to customer — no Wallaet box</div></div>";
+        return "<div class='card gold'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:var(--green)'>📦 "+s.box+"</span></div><div class='muted' style='font-size:11px;margin:6px 0 2px'>"+s.plat+" Flex — auto (no OTP)</div><button class='b-gold' onclick='startStop("+i+")'>Deliver to this box</button></div>";
       }).join("");
       document.getElementById('mvpstops').innerHTML=MVPBOXES.map((s,i)=>
-        "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:var(--gr)'>📦 "+s.box+"</span></div><div class='muted' style='font-size:11px;margin:6px 0 2px'>"+s.plat+" — scan box → owner OTP</div><button class='b-dark' onclick='startMvp("+i+")'>📷 Scan this box</button></div>"
+        "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><div><b>"+s.name+"</b><br><span class='muted' style='font-size:12px'>"+s.addr+"</span></div><span class='badge' style='color:var(--sub)'>📦 "+s.box+"</span></div><div class='muted' style='font-size:11px;margin:6px 0 2px'>"+s.plat+" — scan box → owner OTP</div><button class='b-dark' onclick='startMvp("+i+")'>📷 Scan this box</button></div>"
       ).join("");}
     let curStop=null;
     function _fillForm(){
@@ -179,8 +187,8 @@ def courier():
       document.getElementById('saddr').textContent=curStop.addr;
       document.getElementById('pid').value=curStop.pid;
       let mh=document.getElementById('mh');
-      if(curStop.mode=='flex'){mh.style.background='#12261a';mh.style.color='#6FA07A';mh.innerHTML='<b>FLEX</b> — '+curStop.plat+' integrated. Auto-verify, box khulega (no OTP).';}
-      else{mh.style.background='#2a2410';mh.style.color='#C9A24B';mh.innerHTML='<b>MVP</b> — '+curStop.plat+'. Owner OTP se approve karega.';}}
+      if(curStop.mode=='flex'){mh.style.background='#EAF4EE';mh.style.color='#2E7D5B';mh.innerHTML='<b>FLEX</b> — '+curStop.plat+' integrated. Auto-verify, box khulega (no OTP).';}
+      else{mh.style.background='#F6EFDC';mh.style.color='#B8902E';mh.innerHTML='<b>MVP</b> — '+curStop.plat+'. Owner OTP se approve karega.';}}
     function startStop(i){curStop=FLEXSTOPS[i];       // FLEX: pehle Reached (box beep) phir scan
       document.getElementById('s0name').textContent=curStop.name;
       document.getElementById('s0addr').textContent=curStop.addr+'  ·  '+curStop.box;
@@ -219,7 +227,7 @@ def courier():
       if(s.status===cLast && s.status=='otp_sent'){return;}   // otp_sent: ek hi baar render (button tap safe)
       cLast=s.status;
       if(s.status=='requested'){dots(2);el.innerHTML=s.mode=='flex'?"<span class='em'>🔎</span>"+s.platform+" is verifying the order…":"<span class='em'>⏳</span>Owner approve kar raha — OTP bhej raha…";}
-      else if(s.status=='otp_sent'){dots(2);el.innerHTML="<div style='font-size:13px;color:var(--gr);margin-bottom:10px'>Owner ne ye OTP bheja. Apne order ke OTP se milao:</div><div class='big' style='letter-spacing:8px;margin-bottom:14px'>"+s.otp+"</div><button class='b-grn' onclick='otpYes()'>✓ Match — box kholo</button><button class='b-red' onclick='otpNo()'>✗ Match nahi hua</button>";}
+      else if(s.status=='otp_sent'){dots(2);el.innerHTML="<div style='font-size:13px;color:var(--sub);margin-bottom:10px'>Owner ne ye OTP bheja. Apne order ke OTP se milao:</div><div class='big' style='letter-spacing:8px;margin-bottom:14px'>"+s.otp+"</div><button class='b-grn' onclick='otpYes()'>✓ Match — box kholo</button><button class='b-red' onclick='otpNo()'>✗ Match nahi hua</button>";}
       else if(s.status=='approved'){dots(3);el.innerHTML="<span class='em'>✅</span>Verified! Box unlocking…";}
       else if(s.status=='unlocked'){dots(3);el.innerHTML="<span class='em'>🔓</span><b>Flap is OPEN</b><br>Drop the parcel now";}
       else if(s.status=='delivered'){dots(5);el.innerHTML="<span class='em'>📦</span><b>Delivered!</b><br>Thank you.<br><span class='muted'>Resetting…</span>";clearInterval(poll);setTimeout(()=>location.reload(),7000);}}
@@ -251,24 +259,24 @@ def owner():
     function startTheft(){if(theftTimer)return;siren();theftTimer=setInterval(siren,1000);}
     function stopTheft(){if(theftTimer){clearInterval(theftTimer);theftTimer=null;}}
     async function ackTheft(){stopTheft();await fetch('/box/theft_clear');last=null;tick();}
-    function plist(s){if(!s.parcels||!s.parcels.length)return"";let rows=s.parcels.map((p,i)=>"<div style='padding:9px 0;border-bottom:1px solid #1e1e24'><div style='display:flex;justify-content:space-between;align-items:center'><span>📦 "+(i+1)+" · "+p.platform+"<br><span class='muted' style='font-size:11px'>🕐 "+(p.t||"")+" · "+p.pid+"</span></span><span style='display:flex;align-items:center;gap:9px'>"+((p.photo_ids&&p.photo_ids.length)?"<span style='display:flex;gap:4px'>"+p.photo_ids.map((id,i)=>"<img title='"+(['Flap open','Parcel in','Delivery'][i]||('Shot '+(i+1)))+"' src='/box/photo/"+id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid #2a2a30' onclick='window.open(this.src)'>").join("")+"</span>":(p.photo_id?"<img src='/box/photo/"+p.photo_id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid #2a2a30' onclick='window.open(this.src)'>":""))+"<b style='color:var(--gold)'>"+p.w+" g</b></span></div>"+(p.video_id?"<div style='margin-top:8px'><div class='muted' style='font-size:10px;letter-spacing:.5px;margin-bottom:4px'>🎬 DELIVERY CLIP</div><video src='/box/video/"+p.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid #2a2a30;background:#000;transform:rotate(180deg)'></video></div>":"")+"</div>").join("");
-      let full=s.full?"<div class='modebox' style='background:#2a1414;color:#e88;text-align:center;font-weight:700'>⚠️ BOX FULL — "+s.parcels.length+"/"+s.cap+" parcels. Please empty it.</div>":"";
-      return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📥 Box contents</b><span class='badge'>"+s.parcels.length+"/"+s.cap+" parcels</span></div>"+full+"<div style='margin-top:10px'>"+rows+"</div><div style='display:flex;justify-content:space-between;margin-top:14px'><span class='muted'>TOTAL WEIGHT</span><b class='big' style='font-size:30px'>"+s.total+" <span style='font-size:15px;color:var(--gr)'>g</span></b></div><button class='b-red' onclick='empty()'>🔓 Empty box (I collected)</button></div>";}
+    function plist(s){if(!s.parcels||!s.parcels.length)return"";let rows=s.parcels.map((p,i)=>"<div style='padding:9px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><span>📦 "+(i+1)+" · "+p.platform+"<br><span class='muted' style='font-size:11px'>🕐 "+(p.t||"")+" · "+p.pid+"</span></span><span style='display:flex;align-items:center;gap:9px'>"+((p.photo_ids&&p.photo_ids.length)?"<span style='display:flex;gap:4px'>"+p.photo_ids.map((id,i)=>"<img title='"+(['Flap open','Parcel in','Delivery'][i]||('Shot '+(i+1)))+"' src='/box/photo/"+id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>").join("")+"</span>":(p.photo_id?"<img src='/box/photo/"+p.photo_id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>":""))+"<b style='color:var(--gold)'>"+p.w+" g</b></span></div>"+(p.video_id?"<div style='margin-top:8px'><div class='muted' style='font-size:10px;letter-spacing:.5px;margin-bottom:4px'>🎬 DELIVERY CLIP</div><video src='/box/video/"+p.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video></div>":"")+"</div>").join("");
+      let full=s.full?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;font-weight:700'>⚠️ BOX FULL — "+s.parcels.length+"/"+s.cap+" parcels. Please empty it.</div>":"";
+      return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📥 Box contents</b><span class='badge'>"+s.parcels.length+"/"+s.cap+" parcels</span></div>"+full+"<div style='margin-top:10px'>"+rows+"</div><div style='display:flex;justify-content:space-between;margin-top:14px'><span class='muted'>TOTAL WEIGHT</span><b class='big' style='font-size:30px'>"+s.total+" <span style='font-size:15px;color:var(--sub)'>g</span></b></div><button class='b-red' onclick='empty()'>🔓 Empty box (I collected)</button></div>";}
     function render(s){let c=document.getElementById('c');
       if(s.status=='idle'){
         if(s.parcels&&s.parcels.length)c.innerHTML="<div class='card'><div class='st'><span class='em'>✅</span><b>All delivered & secured</b><br><span class='muted'>Waiting for next courier…</span></div></div>"+plist(s);
         else c.innerHTML="<div class='card'><div class='st'><span class='em'>🏠</span><b>All quiet</b><br><span class='muted'>Waiting for a delivery…</span></div></div>";}
-      else if(s.status=='reached')c.innerHTML="<div class='card'><div class='notif'><div style='font-size:40px'>📍🔔</div><b style='font-size:18px;color:var(--grn)'>Courier reached your address</b><br><span class='blink' style='color:var(--grn);font-weight:700'>● WALLAET ACTIVE</span><br><span class='muted'>Get ready — a delivery is starting</span></div></div>";
+      else if(s.status=='reached')c.innerHTML="<div class='card'><div class='notif'><div style='font-size:40px'>📍🔔</div><b style='font-size:18px;color:var(--green)'>Courier reached your address</b><br><span class='blink' style='color:var(--green);font-weight:700'>● WALLAET ACTIVE</span><br><span class='muted'>Get ready — a delivery is starting</span></div></div>";
       else if(s.status=='scanned')c.innerHTML="<div class='card'><div class='st'><span class='em'>🔳</span><b>Courier at your box</b><br><span class='muted'>W-304 · identifying delivery…</span></div></div>";
       else if(s.status=='requested'){
         if(s.mode=='flex')c.innerHTML="<div class='card'><div class='st'><div class='ring'></div><b>"+s.platform+" delivery incoming</b><br><span class='muted'>Auto-verified by "+s.platform+" — no action needed</span></div></div>";
-        else c.innerHTML="<div class='card' style='border:1px solid var(--gold);animation:glow 1s infinite'><div style='text-align:center'><span class='shake' style='font-size:56px;display:inline-block'>🔔</span><br><b style='font-size:20px;color:var(--gold)'>Delivery request!</b><br><span class='muted'>SMS wala OTP daal ke approve karo</span></div><div style='margin-top:16px;text-align:center'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div>"+(s.mismatch?"<div class='modebox' style='background:#2a1414;color:#e88;text-align:center;margin-top:12px'>⚠️ Code mismatch — sahi OTP daalein</div>":"")+"<input id='otpIn' type='tel' maxlength='6' placeholder='SMS wala OTP' style='text-align:center;letter-spacing:5px;font-size:19px;margin-top:12px'><button class='b-grn' onclick='ok()'>✓ Approve & send OTP</button><button class='b-dark' onclick='ringHard()'>🔔 Ring again</button></div>";}
+        else c.innerHTML="<div class='card' style='border:1px solid var(--gold);animation:glow 1s infinite'><div style='text-align:center'><span class='shake' style='font-size:56px;display:inline-block'>🔔</span><br><b style='font-size:20px;color:var(--gold)'>Delivery request!</b><br><span class='muted'>SMS wala OTP daal ke approve karo</span></div><div style='margin-top:16px;text-align:center'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div>"+(s.mismatch?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;margin-top:12px'>⚠️ Code mismatch — sahi OTP daalein</div>":"")+"<input id='otpIn' type='tel' maxlength='6' placeholder='SMS wala OTP' style='text-align:center;letter-spacing:5px;font-size:19px;margin-top:12px'><button class='b-grn' onclick='ok()'>✓ Approve & send OTP</button><button class='b-dark' onclick='ringHard()'>🔔 Ring again</button></div>";}
       else if(s.status=='otp_sent')c.innerHTML="<div class='card'><div class='st'><div class='ring'></div><b>OTP courier ko bhej diya</b><br><span class='muted'>Code <b style='color:var(--gold);letter-spacing:3px'>"+s.otp+"</b> · courier match confirm kar raha…</span></div></div>";
       else if(s.status=='approved'||s.status=='unlocked')c.innerHTML="<div class='card'><div class='st'><span class='em'>🔓</span><b>Approved</b><br><span class='muted'>Delivery in progress…</span></div></div>";
-      else if(s.status=='delivered')c.innerHTML="<div class='card'><div class='dcard'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--grn);font-size:16px'>📦 DELIVERED</b><span style='color:var(--grn);font-size:22px'>✓</span></div><div style='margin-top:12px'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div style='margin-top:16px'><span class='muted'>THIS PARCEL</span><div class='big'>"+s.weight+" <span style='font-size:20px;color:var(--gr)'>g</span></div></div>"+(s.last_video_id?"<div class='lbl' style='margin-top:14px'>Delivery clip</div><video src='/box/video/"+s.last_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid #2a2a30;background:#000;transform:rotate(180deg)'></video>":((s.last_photo_ids&&s.last_photo_ids.length)?"<div class='lbl' style='margin-top:14px'>Delivery proof · "+s.last_photo_ids.length+" shots</div><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:4px'>"+s.last_photo_ids.map((id,i)=>"<div style='flex:0 0 auto;text-align:center'><img src='/box/photo/"+id+"' style='height:160px;border-radius:12px;border:1px solid #2a2a30;object-fit:cover;display:block' onclick='window.open(this.src)'><div class='muted' style='font-size:10px;margin-top:4px;letter-spacing:.5px'>"+(['FLAP OPEN','PARCEL IN','DELIVERY'][i]||('SHOT '+(i+1)))+"</div></div>").join("")+"</div>":(s.photo?"<div class='photo'><span style='font-size:30px'>📸</span>Delivery photo captured</div>":"")))+"<div style='display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid #1e1e24'><span class='muted'>Box now holds "+s.parcels.length+" parcel"+(s.parcels.length>1?"s":"")+"</span><b style='color:var(--gold)'>total "+s.total+" g</b></div></div></div>";}
+      else if(s.status=='delivered')c.innerHTML="<div class='card'><div class='dcard'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--green);font-size:16px'>📦 DELIVERED</b><span style='color:var(--green);font-size:22px'>✓</span></div><div style='margin-top:12px'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div style='margin-top:16px'><span class='muted'>THIS PARCEL</span><div class='big'>"+s.weight+" <span style='font-size:20px;color:var(--sub)'>g</span></div></div>"+(s.last_video_id?"<div class='lbl' style='margin-top:14px'>Delivery clip</div><video src='/box/video/"+s.last_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video>":((s.last_photo_ids&&s.last_photo_ids.length)?"<div class='lbl' style='margin-top:14px'>Delivery proof · "+s.last_photo_ids.length+" shots</div><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:4px'>"+s.last_photo_ids.map((id,i)=>"<div style='flex:0 0 auto;text-align:center'><img src='/box/photo/"+id+"' style='height:160px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block' onclick='window.open(this.src)'><div class='muted' style='font-size:10px;margin-top:4px;letter-spacing:.5px'>"+(['FLAP OPEN','PARCEL IN','DELIVERY'][i]||('SHOT '+(i+1)))+"</div></div>").join("")+"</div>":(s.photo?"<div class='photo'><span style='font-size:30px'>📸</span>Delivery photo captured</div>":"")))+"<div style='display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'><span class='muted'>Box now holds "+s.parcels.length+" parcel"+(s.parcels.length>1?"s":"")+"</span><b style='color:var(--gold)'>total "+s.total+" g</b></div></div></div>";}
     async function tick(){let s=await(await fetch('/state')).json();
       if(s.theft&&!theftShown){theftShown=true;startTheft();
-        document.getElementById('theftbar').innerHTML="<div class='card' style='background:#3a1215;border:2px solid #ff5566;animation:glow 0.6s infinite'><div style='text-align:center'><span style='font-size:48px'>🚨</span><br><b style='font-size:22px;color:#ff5566'>THEFT ALERT</b><br><span class='muted'>Box pe chhedchhaad detect hui"+(s.theft_at?' · '+s.theft_at:'')+"</span><br><button class='b-red' onclick='ackTheft()' style='margin-top:12px'>Acknowledge &amp; stop alarm</button></div></div>";}
+        document.getElementById('theftbar').innerHTML="<div class='card' style='background:#FBECEA;border:2px solid var(--red);animation:glow 0.6s infinite'><div style='text-align:center'><span style='font-size:48px'>🚨</span><br><b style='font-size:22px;color:var(--red)'>THEFT ALERT</b><br><span class='muted'>Box pe chhedchhaad detect hui"+(s.theft_at?' · '+s.theft_at:'')+"</span><br><button class='b-red' onclick='ackTheft()' style='margin-top:12px'>Acknowledge &amp; stop alarm</button></div></div>";}
       else if(!s.theft&&theftShown){theftShown=false;stopTheft();document.getElementById('theftbar').innerHTML='';}
       let key=s.status+'|'+s.partner_id+'|'+(s.parcels?s.parcels.length:0)+'|'+(s.last_photo_ids?s.last_photo_ids.length:0)+'|'+(s.last_video_id||0)+'|'+(s.theft?'T':'');
       if(key===last){return;}                  // nothing changed -> no redraw (kills flicker)
@@ -292,7 +300,7 @@ def box():
     <div class='card gold'><div id='s' class='st'>&hellip;</div></div>
     <div class='card'><div class='lbl'>Box contents</div>
       <div style='display:flex;justify-content:space-between;align-items:center'><span class='muted'>Parcels inside</span><b id='cnt' style='color:var(--gold)'>0</b></div>
-      <div style='display:flex;justify-content:space-between;align-items:center;margin-top:6px'><span class='muted'>Total weight</span><b id='tot' class='big' style='font-size:30px'>0 <span style='font-size:14px;color:var(--gr)'>g</span></b></div>
+      <div style='display:flex;justify-content:space-between;align-items:center;margin-top:6px'><span class='muted'>Total weight</span><b id='tot' class='big' style='font-size:30px'>0 <span style='font-size:14px;color:var(--sub)'>g</span></b></div>
     </div>
     <div class='card'><div class='lbl'>Simulate a parcel drop</div>
       <button class='b-gold' onclick='drop(300)'>📦  Small parcel · 300 g</button>
@@ -301,14 +309,14 @@ def box():
       <div class='muted' style='margin-top:10px'>Flap unlocks automatically once verified. Pick a size to simulate the parcel landing — weight adds to the box total.</div></div>"""
     js="""async function tick(){let s=await(await fetch('/state')).json();let el=document.getElementById('s');if(s.status!='reached')el.className='st';
       document.getElementById('cnt').textContent=s.parcels?s.parcels.length:0;
-      document.getElementById('tot').innerHTML=(s.total||0)+" <span style='font-size:14px;color:var(--gr)'>g</span>";
+      document.getElementById('tot').innerHTML=(s.total||0)+" <span style='font-size:14px;color:var(--sub)'>g</span>";
       if(s.status=='idle')el.innerHTML="<span class='em'>🔒</span><b>STANDBY</b><br><span class='muted'>Box locked · monitoring</span>";
-      else if(s.status=='reached'){el.className='st active';el.innerHTML="<span class='em blink'>🟢</span><b class='blink' style='color:var(--grn)'>WALLAET ACTIVE</b><br><span class='muted'>Light blinking · ready for courier</span>";}
+      else if(s.status=='reached'){el.className='st active';el.innerHTML="<span class='em blink'>🟢</span><b class='blink' style='color:var(--green)'>WALLAET ACTIVE</b><br><span class='muted'>Light blinking · ready for courier</span>";}
       else if(s.status=='scanned')el.innerHTML="<span class='em'>🔦</span><b>IDENTIFIED · W-304</b><br><span class='muted'>Beep + light ON</span>";
       else if(s.status=='requested')el.innerHTML="<div class='ring'></div><b>VERIFYING…</b>";
       else if(s.status=='approved'){el.innerHTML="<span class='em'>🔓</span>UNLOCK received — opening flap";await fetch('/box/unlocked',{method:'POST'});}
-      else if(s.status=='unlocked')el.innerHTML="<span class='em pulse'>🔓</span><b style='color:var(--grn)'>FLAP OPEN</b><br><span class='muted'>Waiting for parcel drop</span>";
-      else if(s.status=='delivered')el.innerHTML="<span class='em'>✅</span><b style='color:var(--grn)'>DELIVERED</b><br><span class='muted'>"+s.weight+"g added · total "+s.total+"g · locked</span>";}
+      else if(s.status=='unlocked')el.innerHTML="<span class='em pulse'>🔓</span><b style='color:var(--green)'>FLAP OPEN</b><br><span class='muted'>Waiting for parcel drop</span>";
+      else if(s.status=='delivered')el.innerHTML="<span class='em'>✅</span><b style='color:var(--green)'>DELIVERED</b><br><span class='muted'>"+s.weight+"g added · total "+s.total+"g · locked</span>";}
     async function drop(w){await fetch('/box/delivered',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({weight:w,photo:true})});}
     tick();setInterval(tick,1000);"""
     return shell("Box simulator", body, js)
@@ -452,40 +460,41 @@ LANDING = """
 <!doctype html><html><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>Wallaet — secured delivery reception</title>
+<link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap' rel='stylesheet'>
 <style>
- :root{--gold:#C9A24B;--goldl:#E6C976;--bk:#0B0B0C;--pan:#16161A;--pan2:#1E1E24;--wh:#F4F1EA;--gr:#9A968C;--grn:#6FA07A}
+ :root{--bg:#F6F6F4;--card:#FFFFFF;--ink:#1A1A1C;--sub:#9A9A95;--line:#EDEDE8;--gold:#B8902E;--goldl:#D9B45A;--green:#2E7D5B}
  *{box-sizing:border-box;margin:0;padding:0}
- body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bk);color:var(--wh);line-height:1.5}
- .bar{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:rgba(11,11,12,.85);backdrop-filter:blur(10px);border-bottom:1px solid #1e1e24}
- .logo{font-size:20px;font-weight:800;letter-spacing:4px;color:var(--gold)}
- .bar a{color:var(--bk);background:var(--gold);text-decoration:none;padding:9px 18px;border-radius:10px;font-weight:800;font-size:14px}
- .hero{text-align:center;padding:90px 22px 70px;background:radial-gradient(circle at 50% 0%,#1c1c24,#0B0B0C 70%);position:relative;overflow:hidden}
+ body{font-family:'Inter',-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+ .bar{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;padding:16px 22px;background:rgba(246,246,244,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+ .logo{font-size:20px;font-weight:800;letter-spacing:4px;color:var(--ink)}
+ .bar a{color:#241C08;background:linear-gradient(135deg,var(--goldl),var(--gold));text-decoration:none;padding:9px 18px;border-radius:12px;font-weight:800;font-size:14px;box-shadow:0 6px 16px rgba(184,144,46,.25)}
+ .hero{text-align:center;padding:90px 22px 70px;background:radial-gradient(circle at 50% 0%,#FFFFFF,var(--bg) 70%);position:relative;overflow:hidden}
  .hero:before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
- .tag{display:inline-block;border:1px solid var(--gold);color:var(--goldl);padding:6px 16px;border-radius:20px;font-size:12px;letter-spacing:2px;margin-bottom:26px}
- h1{font-size:56px;font-weight:800;letter-spacing:3px;color:var(--gold);margin-bottom:18px}
- .hero p{font-size:20px;color:var(--wh);max-width:620px;margin:0 auto 12px}
- .hero .sub{font-size:15px;color:var(--gr);max-width:600px;margin:0 auto 34px}
- .cta{display:inline-block;background:linear-gradient(135deg,var(--goldl),var(--gold));color:var(--bk);text-decoration:none;padding:16px 40px;border-radius:12px;font-weight:800;font-size:17px;box-shadow:0 10px 40px rgba(201,162,75,.3)}
- .cta.dark{background:#1e1e24;color:var(--wh);border:1px solid #33333a;box-shadow:none;margin-left:10px}
+ .tag{display:inline-block;border:1px solid rgba(184,144,46,.5);color:var(--gold);padding:6px 16px;border-radius:20px;font-size:12px;letter-spacing:2px;margin-bottom:26px}
+ h1{font-size:56px;font-weight:800;letter-spacing:3px;color:var(--ink);margin-bottom:18px}
+ .hero p{font-size:20px;color:var(--ink);max-width:620px;margin:0 auto 12px}
+ .hero .sub{font-size:15px;color:var(--sub);max-width:600px;margin:0 auto 34px}
+ .cta{display:inline-block;background:linear-gradient(135deg,var(--goldl),var(--gold));color:#241C08;text-decoration:none;padding:16px 40px;border-radius:14px;font-weight:800;font-size:17px;box-shadow:0 10px 30px rgba(184,144,46,.3)}
+ .cta.dark{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;margin-left:10px}
  .wrap{max-width:1000px;margin:auto;padding:0 22px}
- .sec{padding:64px 0} .sec h2{font-size:32px;color:var(--wh);text-align:center;margin-bottom:8px}
- .sec .lead{text-align:center;color:var(--gr);max-width:640px;margin:0 auto 44px;font-size:15px}
+ .sec{padding:64px 0} .sec h2{font-size:32px;color:var(--ink);text-align:center;margin-bottom:8px}
+ .sec .lead{text-align:center;color:var(--sub);max-width:640px;margin:0 auto 44px;font-size:15px}
  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
- .card{background:var(--pan);border:1px solid #26262c;border-radius:16px;padding:26px}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 6px 22px rgba(20,20,25,.05)}
  .card .em{font-size:30px;margin-bottom:12px}
- .card h3{color:var(--gold);font-size:18px;margin-bottom:8px} .card p{color:var(--wh);font-size:13.5px}
- .steps{counter-reset:s} .step{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid #1e1e24}
- .step .n{flex:0 0 42px;height:42px;border-radius:50%;background:var(--gold);color:var(--bk);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
- .step h4{color:var(--wh);font-size:17px;margin-bottom:3px} .step p{color:var(--gr);font-size:14px}
- .demo{background:linear-gradient(135deg,#16161a,#0f0f12);border:1px solid var(--gold);border-radius:20px;padding:44px 30px;text-align:center}
- .demo h2{color:var(--gold)} .demo p{color:var(--gr);margin-bottom:28px}
+ .card h3{color:var(--gold);font-size:18px;margin-bottom:8px} .card p{color:var(--ink);font-size:13.5px}
+ .steps{counter-reset:s} .step{display:flex;gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--line)}
+ .step .n{flex:0 0 42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--goldl),var(--gold));color:#241C08;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+ .step h4{color:var(--ink);font-size:17px;margin-bottom:3px} .step p{color:var(--sub);font-size:14px}
+ .demo{background:#fff;border:1px solid rgba(184,144,46,.4);border-radius:20px;padding:44px 30px;text-align:center;box-shadow:0 10px 30px rgba(20,20,25,.05)}
+ .demo h2{color:var(--gold)} .demo p{color:var(--sub);margin-bottom:28px}
  .dbtns{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
- .dbtn{background:var(--bk);border:1px solid #33333a;border-radius:14px;padding:20px 26px;text-decoration:none;color:var(--wh);min-width:180px;transition:.15s}
+ .dbtn{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px 26px;text-decoration:none;color:var(--ink);min-width:180px;transition:.15s}
  .dbtn:hover{border-color:var(--gold);transform:translateY(-2px)}
- .dbtn .e{font-size:32px;display:block;margin-bottom:8px} .dbtn b{color:var(--gold);display:block;font-size:15px} .dbtn span{font-size:12px;color:var(--gr)}
+ .dbtn .e{font-size:32px;display:block;margin-bottom:8px} .dbtn b{color:var(--gold);display:block;font-size:15px} .dbtn span{font-size:12px;color:var(--sub)}
  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;text-align:center}
- .stat .b{font-size:38px;font-weight:800;color:var(--gold)} .stat .l{font-size:13px;color:var(--gr)}
- .foot{text-align:center;padding:40px 22px;color:#555;font-size:12px;letter-spacing:2px;border-top:1px solid #1e1e24}
+ .stat .b{font-size:38px;font-weight:800;color:var(--gold)} .stat .l{font-size:13px;color:var(--sub)}
+ .foot{text-align:center;padding:40px 22px;color:#B8B8B2;font-size:12px;letter-spacing:2px;border-top:1px solid var(--line)}
  @media(max-width:600px){h1{font-size:38px}.hero p{font-size:17px}.cta.dark{margin-left:0;margin-top:10px}}
 </style></head><body>
 <div class='bar'><div class='logo'>WALLAET</div><a href='/demo'>Live demo →</a></div>
