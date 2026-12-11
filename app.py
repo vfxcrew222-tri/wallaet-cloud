@@ -559,5 +559,24 @@ LANDING = """
 <div class='foot'>WALLAET · Secured delivery reception · Patents filed · Nitin Jain (Ni3)</div>
 </body></html>"""
 
+
+# ---- v86: media delete routes (prototype; add a secret key before production) ----
+@app.route("/box/video_delete/<int:vid>", methods=["POST","GET"])
+def bvideodel(vid):
+    VIDEOS.pop(vid, None)
+    if S.get("last_video_id")==vid: S["last_video_id"]=None
+    for p in S.get("parcels",[]):
+        if p.get("video_id")==vid: p["video_id"]=None
+    return jsonify(ok=True, deleted=vid)
+
+@app.route("/box/clear_media", methods=["POST","GET"])
+def bclearmedia():
+    VIDEOS.clear(); PHOTOS.clear()
+    S["last_video_id"]=None; S["last_photo_ids"]=[]; S["last_photo_id"]=None
+    for p in S.get("parcels",[]):
+        p["video_id"]=None; p["photo_ids"]=[]; p["photo_id"]=None
+    return jsonify(ok=True, cleared="all photos+videos")
+
+
 if __name__=="__main__":
     app.run(host="0.0.0.0",port=int(os.environ.get("PORT",5000)))
