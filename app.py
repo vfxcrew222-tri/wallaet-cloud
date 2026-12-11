@@ -154,10 +154,25 @@ def courier():
     </div>
     <div id='s2' class='card gold' style='display:none'>
       <div class='st' style='margin-bottom:12px'>✅ Box: <b id='sbox' style='color:var(--gold)'>W-304</b> · <span id='saddr' class='muted'>Flat 304</span></div>
-      <div id='mh' class='modebox'></div>
-      <div class='lbl'>Delivery Partner ID</div>
-      <input id='pid' readonly style='opacity:.85'>
-      <button class='b-gold' onclick='req()'>Request Delivery</button>
+      <div id='mh' class='modebox' style='display:none'></div>
+      <input id='pid' type='hidden'>
+      <div id='s2a'>
+        <div class='lbl'>Which platform?</div>
+        <div id='chips' style='display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px'></div>
+      </div>
+      <div id='s2b' style='display:none'>
+        <div class='lbl'>Platform: <b id='selplat' style='color:var(--gold)'></b></div>
+        <div class='muted' style='font-size:12px;margin:6px 0 10px'>OTP wali delivery hai?</div>
+        <button class='b-gold' onclick='pickOtp()'>🔑 OTP delivery — owner approves</button>
+        <button class='b-dark' onclick='pickNoOtp()'>📦 No OTP — drop and go</button>
+        <button class='b-dark' onclick='backChips()' style='opacity:.65'>← Change platform</button>
+      </div>
+      <div id='s2c' style='display:none'>
+        <div class='lbl'>Aapka Courier ID / Naam</div>
+        <input id='cid' placeholder='e.g. Rahul · MSH-7793' autocomplete='off'>
+        <button class='b-gold' onclick='openBox()'>🔓 Open box</button>
+        <div class='muted' style='font-size:11px;margin-top:8px'>Owner ko turant notify hoga + delivery clip record hogi.</div>
+      </div>
     </div>
     <div id='s3' class='card' style='display:none'>
       <div class='steps'><div id='d1' class='dot'>1</div><div class='line'></div><div id='d2' class='dot'>2</div><div class='line'></div><div id='d3' class='dot'>3</div><div class='line'></div><div id='d4' class='dot'>4</div></div>
@@ -202,7 +217,7 @@ def courier():
     async function reached(){await fetch('/courier/reached',{method:'POST'});
       document.getElementById('s0').style.display='none';
       req();}   // FLEX = integrated: no scan, seedha auto-verify (backend auto-approve karta)
-    function goForm(){fetch('/courier/scan',{method:'POST'});document.getElementById('s1').style.display='none';document.getElementById('s2').style.display='block';}
+    function goForm(){fetch('/courier/scan',{method:'POST'});document.getElementById('s1').style.display='none';document.getElementById('s2').style.display='block';showChips();}
     function manualScan(){goForm();}
     let qr;
     function scan(){
@@ -219,6 +234,14 @@ def courier():
     async function req(){let pid=document.getElementById('pid').value;
       await fetch('/courier/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({partner_id:pid,platform:curStop.plat,mode:curStop.mode})});
       document.getElementById('s2').style.display='none';document.getElementById('s3').style.display='block';poll=setInterval(tick,1000);tick();}
+    const PLATFORMS=['Meesho','Amazon','Flipkart','Myntra','Zomato','Swiggy','Zepto','Blinkit','BigBasket','Ajio','Other'];
+    let selPlat='';
+    function showChips(){selPlat='';document.getElementById('chips').innerHTML=PLATFORMS.map(function(p){return "<button onclick='pickPlat(this.textContent)' style='background:#fff;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;cursor:pointer'>"+p+"</button>";}).join('');document.getElementById('s2a').style.display='block';document.getElementById('s2b').style.display='none';document.getElementById('s2c').style.display='none';}
+    function backChips(){document.getElementById('s2b').style.display='none';document.getElementById('s2a').style.display='block';}
+    function pickPlat(p){selPlat=p;document.getElementById('selplat').textContent=p;document.getElementById('s2a').style.display='none';document.getElementById('s2b').style.display='block';}
+    function pickOtp(){let pid=(document.getElementById('pid').value||('ORD-'+Date.now().toString().slice(-5)));fetch('/courier/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({partner_id:pid,platform:selPlat,mode:'mvp'})});document.getElementById('s2').style.display='none';document.getElementById('s3').style.display='block';poll=setInterval(tick,1000);tick();}
+    function pickNoOtp(){document.getElementById('s2b').style.display='none';document.getElementById('s2c').style.display='block';setTimeout(function(){var c=document.getElementById('cid');if(c)c.focus();},100);}
+    async function openBox(){let cid=(document.getElementById('cid').value||'').trim();if(!cid){alert('Apna ID ya naam daalein');return;}await fetch('/courier/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({partner_id:cid,platform:selPlat,mode:'noOtp'})});document.getElementById('s2').style.display='none';document.getElementById('s3').style.display='block';poll=setInterval(tick,1000);tick();}
     function dots(n){for(let i=1;i<=4;i++){let d=document.getElementById('d'+i);d.className='dot'+(i<n?' done':i==n?' on':'');d.innerHTML=i<n?'✓':i;}}
     async function otpYes(){await fetch('/courier/confirm',{method:'POST'});}
     async function otpNo(){await fetch('/courier/mismatch',{method:'POST'});}
@@ -259,9 +282,10 @@ def owner():
     function startTheft(){if(theftTimer)return;siren();theftTimer=setInterval(siren,1000);}
     function stopTheft(){if(theftTimer){clearInterval(theftTimer);theftTimer=null;}}
     async function ackTheft(){stopTheft();await fetch('/box/theft_clear');last=null;tick();}
-    function plist(s){if(!s.parcels||!s.parcels.length)return"";let rows=s.parcels.map((p,i)=>"<div style='padding:9px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><span>📦 "+(i+1)+" · "+p.platform+"<br><span class='muted' style='font-size:11px'>🕐 "+(p.t||"")+" · "+p.pid+"</span></span><span style='display:flex;align-items:center;gap:9px'>"+((p.photo_ids&&p.photo_ids.length)?"<span style='display:flex;gap:4px'>"+p.photo_ids.map((id,i)=>"<img title='"+(['Flap open','Parcel in','Delivery'][i]||('Shot '+(i+1)))+"' src='/box/photo/"+id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>").join("")+"</span>":(p.photo_id?"<img src='/box/photo/"+p.photo_id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>":""))+"<b style='color:var(--gold)'>"+p.w+" g</b></span></div>"+(p.video_id?"<div style='margin-top:8px'><div class='muted' style='font-size:10px;letter-spacing:.5px;margin-bottom:4px'>🎬 DELIVERY CLIP</div><video src='/box/video/"+p.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video></div>":"")+"</div>").join("");
+    function plist(s){if(!s.parcels||!s.parcels.length)return"";let rows=s.parcels.map((p,i)=>"<div style='padding:9px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><span>📦 "+(i+1)+" · "+p.platform+"<br><span class='muted' style='font-size:11px'>🕐 "+(p.t||"")+" · "+p.pid+"</span></span><span style='display:flex;align-items:center;gap:9px'>"+((p.photo_ids&&p.photo_ids.length)?"<span style='display:flex;gap:4px'>"+p.photo_ids.map((id,i)=>"<img title='"+(['Flap open','Parcel in','Delivery'][i]||('Shot '+(i+1)))+"' src='/box/photo/"+id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>").join("")+"</span>":(p.photo_id?"<img src='/box/photo/"+p.photo_id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>":""))+"<b style='color:var(--gold)'>"+p.w+" g</b></span></div>"+(p.video_id?"<div style='margin-top:8px'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:4px'><div class='muted' style='font-size:10px;letter-spacing:.5px'>🎬 DELIVERY CLIP</div><button onclick='delclip("+p.video_id+")' style='background:none;border:1px solid var(--line);color:var(--red);font-size:11px;padding:3px 9px;border-radius:7px;cursor:pointer'>🗑 Delete</button></div><video src='/box/video/"+p.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video></div>":"")+"</div>").join("");
       let full=s.full?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;font-weight:700'>⚠️ BOX FULL — "+s.parcels.length+"/"+s.cap+" parcels. Please empty it.</div>":"";
       return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📥 Box contents</b><span class='badge'>"+s.parcels.length+"/"+s.cap+" parcels</span></div>"+full+"<div style='margin-top:10px'>"+rows+"</div><div style='display:flex;justify-content:space-between;margin-top:14px'><span class='muted'>TOTAL WEIGHT</span><b class='big' style='font-size:30px'>"+s.total+" <span style='font-size:15px;color:var(--sub)'>g</span></b></div><button class='b-red' onclick='empty()'>🔓 Empty box (I collected)</button></div>";}
+    function INCOMING(s){return "<div class='card' style='border:1px solid var(--gold)'><div style='text-align:center'><span class='em'>📦</span><br><b style='font-size:18px;color:var(--gold)'>"+s.platform+" delivery incoming</b><br><span class='muted'>Courier <b>"+s.partner_id+"</b> · box opening now</span></div><div style='margin-top:12px;text-align:center'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div class='muted' style='text-align:center;font-size:12px;margin-top:10px'>No OTP · auto-open · 🎬 proof recording…</div></div>";}
     function render(s){let c=document.getElementById('c');
       if(s.status=='idle'){
         if(s.parcels&&s.parcels.length)c.innerHTML="<div class='card'><div class='st'><span class='em'>✅</span><b>All delivered & secured</b><br><span class='muted'>Waiting for next courier…</span></div></div>"+plist(s);
@@ -270,9 +294,10 @@ def owner():
       else if(s.status=='scanned')c.innerHTML="<div class='card'><div class='st'><span class='em'>🔳</span><b>Courier at your box</b><br><span class='muted'>W-304 · identifying delivery…</span></div></div>";
       else if(s.status=='requested'){
         if(s.mode=='flex')c.innerHTML="<div class='card'><div class='st'><div class='ring'></div><b>"+s.platform+" delivery incoming</b><br><span class='muted'>Auto-verified by "+s.platform+" — no action needed</span></div></div>";
+        else if(s.mode=='noOtp')c.innerHTML=INCOMING(s);
         else c.innerHTML="<div class='card' style='border:1px solid var(--gold);animation:glow 1s infinite'><div style='text-align:center'><span class='shake' style='font-size:56px;display:inline-block'>🔔</span><br><b style='font-size:20px;color:var(--gold)'>Delivery request!</b><br><span class='muted'>SMS wala OTP daal ke approve karo</span></div><div style='margin-top:16px;text-align:center'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div>"+(s.mismatch?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;margin-top:12px'>⚠️ Code mismatch — sahi OTP daalein</div>":"")+"<input id='otpIn' type='tel' maxlength='6' placeholder='SMS wala OTP' style='text-align:center;letter-spacing:5px;font-size:19px;margin-top:12px'><button class='b-grn' onclick='ok()'>✓ Approve & send OTP</button><button class='b-dark' onclick='ringHard()'>🔔 Ring again</button></div>";}
       else if(s.status=='otp_sent')c.innerHTML="<div class='card'><div class='st'><div class='ring'></div><b>OTP courier ko bhej diya</b><br><span class='muted'>Code <b style='color:var(--gold);letter-spacing:3px'>"+s.otp+"</b> · courier match confirm kar raha…</span></div></div>";
-      else if(s.status=='approved'||s.status=='unlocked')c.innerHTML="<div class='card'><div class='st'><span class='em'>🔓</span><b>Approved</b><br><span class='muted'>Delivery in progress…</span></div></div>";
+      else if(s.status=='approved'||s.status=='unlocked')c.innerHTML=(s.mode=='noOtp')?INCOMING(s):"<div class='card'><div class='st'><span class='em'>🔓</span><b>Approved</b><br><span class='muted'>Delivery in progress…</span></div></div>";
       else if(s.status=='delivered')c.innerHTML="<div class='card'><div class='dcard'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--green);font-size:16px'>📦 DELIVERED</b><span style='color:var(--green);font-size:22px'>✓</span></div><div style='margin-top:12px'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div style='margin-top:16px'><span class='muted'>THIS PARCEL</span><div class='big'>"+s.weight+" <span style='font-size:20px;color:var(--sub)'>g</span></div></div>"+(s.last_video_id?"<div class='lbl' style='margin-top:14px'>Delivery clip</div><video src='/box/video/"+s.last_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video>":((s.last_photo_ids&&s.last_photo_ids.length)?"<div class='lbl' style='margin-top:14px'>Delivery proof · "+s.last_photo_ids.length+" shots</div><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:4px'>"+s.last_photo_ids.map((id,i)=>"<div style='flex:0 0 auto;text-align:center'><img src='/box/photo/"+id+"' style='height:160px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block' onclick='window.open(this.src)'><div class='muted' style='font-size:10px;margin-top:4px;letter-spacing:.5px'>"+(['FLAP OPEN','PARCEL IN','DELIVERY'][i]||('SHOT '+(i+1)))+"</div></div>").join("")+"</div>":(s.photo?"<div class='photo'><span style='font-size:30px'>📸</span>Delivery photo captured</div>":"")))+"<div style='display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'><span class='muted'>Box now holds "+s.parcels.length+" parcel"+(s.parcels.length>1?"s":"")+"</span><b style='color:var(--gold)'>total "+s.total+" g</b></div></div></div>";}
     async function tick(){let s=await(await fetch('/state')).json();
       if(s.theft&&!theftShown){theftShown=true;startTheft();
@@ -285,11 +310,13 @@ def owner():
       if(statusChanged){
         if(s.status=='reached'){bell();if(navigator.vibrate)navigator.vibrate(250);}
         if(s.status=='requested'&&s.mode=='mvp')startRing();   // ring until approve
+        if(s.mode=='noOtp'&&(s.status=='requested'||s.status=='approved')){bell();if(navigator.vibrate)navigator.vibrate(200);}   // noOtp: notify (no ring)
         if(s.status=='delivered'){success();setTimeout(()=>{fetch('/next');},5000);}
       }
       last=key;render(s);}
     async function ok(){stopRing();let el=document.getElementById('otpIn');let otp=el?(el.value||'').trim():'';if(!otp){alert('SMS wala OTP daalein');return;}let r=await(await fetch('/owner/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({otp:otp})})).json();if(!r.ok)alert(r.err||'OTP daalein');}
     async function empty(){await fetch('/reset');last='';}
+    async function delclip(id){if(!confirm('Delete this delivery clip?'))return;await fetch('/box/video_delete/'+id,{method:'POST'});last='';}
     async function refresh(){await fetch('/next');last=null;tick();}   // manual session refresh (history rehti)
     tick();setInterval(tick,1000);"""
     return shell("Owner · Flat 304", body, js)
@@ -337,9 +364,10 @@ def cscan():
 def creq():
     d=request.get_json() or {}; S["partner_id"]=d.get("partner_id",""); S["platform"]=d.get("platform","")
     m=d.get("mode","")                                            # stop se mode (Amazon MVP bhi ho sakta)
-    S["mode"] = m if m in ("flex","mvp") else ("flex" if S["platform"] in INTEGRATED else "mvp")
+    S["mode"] = m if m in ("flex","mvp","noOtp") else ("flex" if S["platform"] in INTEGRATED else "mvp")
+    S["mismatch"]=False
     setst("requested")
-    if S["mode"]=="flex": setst("approved")
+    if S["mode"] in ("flex","noOtp"): setst("approved")   # noOtp: courier ID liya, owner notify, auto-open
     return jsonify(ok=True,mode=S["mode"])
 @app.route("/owner/approve",methods=["POST"])
 def aok():
