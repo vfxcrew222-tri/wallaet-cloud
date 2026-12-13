@@ -24,7 +24,7 @@ _video_seq = 0
 app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024   # video clip base64 ke liye (~few MB)
 def setst(x): S["status"]=x; S["last"]=time.time()
 
-DELIVERED_HOLD = 8   # sec: 'delivered' dikhane ke baad auto idle (quiet standby)
+DELIVERED_HOLD = 25  # sec: 'delivered' + clip ko upload/dikhne ka time, fir auto idle
 def _auto_idle():
     # delivered ke kuch sec baad -> session auto-refresh to idle (quiet).
     # parcels + clips HISTORY rehti hai (plist/Box contents me), sirf current txn clear.
@@ -322,7 +322,7 @@ def owner():
         if(s.status=='reached'){bell();if(navigator.vibrate)navigator.vibrate(250);}
         if(s.status=='requested'&&s.mode=='mvp')startRing();   // ring until approve
         if(s.mode=='noOtp'&&(s.status=='requested'||s.status=='approved')){bell();if(navigator.vibrate)navigator.vibrate(200);}   // noOtp: notify (no ring)
-        if(s.status=='delivered'){success();setTimeout(()=>{fetch('/next');},5000);}
+        if(s.status=='delivered'){success();}   // no premature /next — clip ko upload+dikhne do; plist me history rehti hai
       }
       last=key;render(s);}
     async function ok(){stopRing();let el=document.getElementById('otpIn');let otp=el?(el.value||'').trim():'';if(!otp){alert('SMS wala OTP daalein');return;}let r=await(await fetch('/owner/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({otp:otp})})).json();if(!r.ok)alert(r.err||'OTP daalein');}
