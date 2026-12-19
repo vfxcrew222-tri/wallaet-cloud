@@ -15,7 +15,7 @@ def fresh():
             "photo":False,"weight":0,"unit":"W-304","flat":"Flat 304",
             "parcels":[], "total":0, "last":time.time(), "last_photo_id":None, "last_photo_ids":[],
             "otp":"", "mismatch":False, "last_video_id":None,
-            "theft":False, "theft_at":"",
+            "theft":False, "theft_at":"", "theft_video_id":None,
             # v92: delivery-failed + owner-removed
             "failed_at":"", "failed_video_id":None, "failed_log":[],
             "owner_removed":False, "owner_removed_at":""}
@@ -287,7 +287,7 @@ def owner():
     <div id='theftbar'></div>
     <div id='removedbar'></div>
     <div id='c'></div>"""
-    js="""let last=null;let ac;let soundOn=false;let theftShown=false;let removedShown=false;
+    js="""let last=null;let ac;let soundOn=false;let theftShown=false;let removedShown=false;let lastTheftVid=null;
     function enable(){try{ac=new(window.AudioContext||window.webkitAudioContext)();let o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.15,ac.currentTime);o.frequency.value=880;o.start();o.stop(ac.currentTime+0.15);}catch(e){}
       if(navigator.vibrate)navigator.vibrate(120);soundOn=true;document.getElementById('enable').style.display='none';}
     let ringTimer=null;
@@ -329,9 +329,13 @@ def owner():
       if(s.parcels&&s.parcels.length&&s.status!='idle'&&s.status!='delivered'&&s.status!='failed'){c.innerHTML+=plist(s);}
       c.innerHTML+=flog(s);}
     async function tick(){let s=await(await fetch('/state')).json();
-      if(s.theft&&!theftShown){theftShown=true;startTheft();
-        document.getElementById('theftbar').innerHTML="<div class='card' style='background:#FBECEA;border:2px solid var(--red);animation:glow 0.6s infinite'><div style='text-align:center'><span style='font-size:48px'>🚨</span><br><b style='font-size:22px;color:var(--red)'>THEFT ALERT</b><br><span class='muted'>Box pe chhedchhaad detect hui"+(s.theft_at?' · '+s.theft_at:'')+"</span><br><button class='b-red' onclick='ackTheft()' style='margin-top:12px'>Acknowledge &amp; stop alarm</button></div></div>";}
-      else if(!s.theft&&theftShown){theftShown=false;stopTheft();document.getElementById('theftbar').innerHTML='';}
+      if(s.theft){
+        if(!theftShown){theftShown=true;startTheft();lastTheftVid=null;}
+        if(s.theft_video_id!==lastTheftVid){lastTheftVid=s.theft_video_id;
+          var tv=s.theft_video_id?("<video src='/box/video/"+s.theft_video_id+"' controls playsinline style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;margin-top:12px'></video>"):"<div class='muted' style='font-size:11px;margin-top:10px'>🎬 Theft clip record ho raha…</div>";
+          document.getElementById('theftbar').innerHTML="<div class='card' style='background:#FBECEA;border:2px solid var(--red);animation:glow 0.6s infinite'><div style='text-align:center'><span style='font-size:48px'>🚨</span><br><b style='font-size:22px;color:var(--red)'>THEFT ALERT</b><br><span class='muted'>Flap open par parcel nikala"+(s.theft_at?' · '+s.theft_at:'')+"</span>"+tv+"<br><button class='b-red' onclick='ackTheft()' style='margin-top:12px'>Acknowledge &amp; stop alarm</button></div></div>";}
+      }
+      else if(theftShown){theftShown=false;stopTheft();document.getElementById('theftbar').innerHTML='';}
       if(s.owner_removed&&!removedShown){removedShown=true;bell();
         document.getElementById('removedbar').innerHTML="<div class='card gold' style='text-align:center'><span class='em'>📤</span><br><b style='color:var(--gold);font-size:17px'>Owner removed a parcel</b><br><span class='muted'>"+(s.owner_removed_at?s.owner_removed_at+' \u00B7 ':'')+"box se nikala</span><br><button class='b-dark' onclick='ackRemoved()' style='margin-top:10px;width:auto;padding:8px 20px'>OK</button></div>";}
       else if(!s.owner_removed&&removedShown){removedShown=false;document.getElementById('removedbar').innerHTML='';}
@@ -435,7 +439,7 @@ def bunl():
     return jsonify(ok=True)
 @app.route("/box/theft",methods=["POST"])
 def btheft():                                  # v80: Pi se theft -> owner app ring/alert
-    S["theft"]=True; S["theft_at"]=ist_stamp()
+    S["theft"]=True; S["theft_at"]=ist_stamp(); S["theft_video_id"]=None   # v96: naya theft, clip baad me aayega
     return jsonify(ok=True)
 @app.route("/box/theft_clear")
 def btheft_clear():                            # owner ne acknowledge kiya -> alarm band
@@ -533,7 +537,10 @@ def bvideoadd():
         b64=v.split(",",1)[1] if v.startswith("data:") else v
         _video_seq+=1; VIDEOS[_video_seq]=base64.b64decode(b64)
         S["last_video_id"]=_video_seq
-        if S["parcels"]: S["parcels"][-1]["video_id"]=_video_seq
+        if S.get("theft"):
+            S["theft_video_id"]=_video_seq        # v96: theft chal raha -> clip theft pe lagao (parcel pe nahi)
+        elif S["parcels"]:
+            S["parcels"][-1]["video_id"]=_video_seq
         return jsonify(ok=True, id=_video_seq)
     except Exception:
         return jsonify(ok=False)
