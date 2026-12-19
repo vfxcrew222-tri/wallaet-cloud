@@ -280,8 +280,9 @@ def owner():
     </div>
     <div style='text-align:right;margin:-2px 2px 8px'><button class='b-dark' onclick='refresh()' style='width:auto;padding:7px 15px;font-size:13px'>🔄 Refresh</button></div>
     <div id='theftbar'></div>
+    <div id='removedbar'></div>
     <div id='c'></div>"""
-    js="""let last=null;let ac;let soundOn=false;let theftShown=false;
+    js="""let last=null;let ac;let soundOn=false;let theftShown=false;let removedShown=false;
     function enable(){try{ac=new(window.AudioContext||window.webkitAudioContext)();let o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.15,ac.currentTime);o.frequency.value=880;o.start();o.stop(ac.currentTime+0.15);}catch(e){}
       if(navigator.vibrate)navigator.vibrate(120);soundOn=true;document.getElementById('enable').style.display='none';}
     let ringTimer=null;
@@ -297,6 +298,10 @@ def owner():
     function startTheft(){if(theftTimer)return;siren();theftTimer=setInterval(siren,1000);}
     function stopTheft(){if(theftTimer){clearInterval(theftTimer);theftTimer=null;}}
     async function ackTheft(){stopTheft();await fetch('/box/theft_clear');last=null;tick();}
+    async function ackRemoved(){await fetch('/box/owner_removed_clear');removedShown=false;last=null;tick();}
+    function flog(s){if(!s.failed_log||!s.failed_log.length)return"";
+      let rows=s.failed_log.map(function(f){return "<div style='padding:10px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--red);font-size:13px'>\u26A0\uFE0F DELIVERY FAILED</b><span class='muted' style='font-size:11px'>\uD83D\uDD50 "+(f.t||'')+"</span></div><div class='muted' style='font-size:11px;margin-top:2px'>"+(f.platform||'Delivery')+(f.pid?' \u00B7 '+f.pid:'')+"</div>"+(f.video_id?"<video src='/box/video/"+f.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;margin-top:8px'></video>":"<div class='muted' style='font-size:11px;margin-top:6px'>Parcel drop nahi hua</div>")+"</div>";}).join("");
+      return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>\u26A0\uFE0F Failed attempts</b><span class='badge' style='color:var(--red)'>"+s.failed_log.length+"</span></div><div style='margin-top:8px'>"+rows+"</div></div>";}
     function plist(s){if(!s.parcels||!s.parcels.length)return"";let rows=s.parcels.map((p,i)=>"<div style='padding:9px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><span>📦 "+(i+1)+" · "+p.platform+"<br><span class='muted' style='font-size:11px'>🕐 "+(p.t||"")+" · "+p.pid+"</span></span><span style='display:flex;align-items:center;gap:9px'>"+((p.photo_ids&&p.photo_ids.length)?"<span style='display:flex;gap:4px'>"+p.photo_ids.map((id,i)=>"<img title='"+(['Flap open','Parcel in','Delivery'][i]||('Shot '+(i+1)))+"' src='/box/photo/"+id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>").join("")+"</span>":(p.photo_id?"<img src='/box/photo/"+p.photo_id+"' style='width:34px;height:34px;object-fit:cover;border-radius:7px;border:1px solid var(--line)' onclick='window.open(this.src)'>":""))+"<b style='color:var(--gold)'>"+p.w+" g</b></span></div>"+(p.video_id?"<div style='margin-top:8px'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:4px'><div class='muted' style='font-size:10px;letter-spacing:.5px'>🎬 DELIVERY CLIP</div><button onclick='delclip("+p.video_id+")' style='background:none;border:1px solid var(--line);color:var(--red);font-size:11px;padding:3px 9px;border-radius:7px;cursor:pointer'>🗑 Delete</button></div><video src='/box/video/"+p.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video></div>":"")+"</div>").join("");
       let full=s.full?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;font-weight:700'>⚠️ BOX FULL — "+s.parcels.length+"/"+s.cap+" parcels. Please empty it.</div>":"";
       return "<div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><b>📥 Box contents</b><span class='badge'>"+s.parcels.length+"/"+s.cap+" parcels</span></div>"+full+"<div style='margin-top:10px'>"+rows+"</div><div style='display:flex;justify-content:space-between;margin-top:14px'><span class='muted'>TOTAL WEIGHT</span><b class='big' style='font-size:30px'>"+s.total+" <span style='font-size:15px;color:var(--sub)'>g</span></b></div><button class='b-red' onclick='empty()'>🔓 Empty box (I collected)</button></div>";}
@@ -313,12 +318,18 @@ def owner():
         else c.innerHTML="<div class='card' style='border:1px solid var(--gold);animation:glow 1s infinite'><div style='text-align:center'><span class='shake' style='font-size:56px;display:inline-block'>🔔</span><br><b style='font-size:20px;color:var(--gold)'>Delivery request!</b><br><span class='muted'>SMS wala OTP daal ke approve karo</span></div><div style='margin-top:16px;text-align:center'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div>"+(s.mismatch?"<div class='modebox' style='background:#FBECEA;color:var(--red);text-align:center;margin-top:12px'>⚠️ Code mismatch — sahi OTP daalein</div>":"")+"<input id='otpIn' type='tel' maxlength='6' placeholder='SMS wala OTP' style='text-align:center;letter-spacing:5px;font-size:19px;margin-top:12px'><button class='b-grn' onclick='ok()'>✓ Approve & send OTP</button><button class='b-dark' onclick='ringHard()'>🔔 Ring again</button></div>";}
       else if(s.status=='otp_sent')c.innerHTML="<div class='card'><div class='st'><div class='ring'></div><b>OTP courier ko bhej diya</b><br><span class='muted'>Code <b style='color:var(--gold);letter-spacing:3px'>"+s.otp+"</b> · courier match confirm kar raha…</span></div></div>";
       else if(s.status=='approved'||s.status=='unlocked')c.innerHTML=(s.mode=='noOtp')?INCOMING(s):"<div class='card'><div class='st'><span class='em'>🔓</span><b>Approved</b><br><span class='muted'>Delivery in progress…</span></div></div>";
-      else if(s.status=='delivered')c.innerHTML="<div class='card'><div class='dcard'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--green);font-size:16px'>📦 DELIVERED</b><span style='color:var(--green);font-size:22px'>✓</span></div><div style='margin-top:12px'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div style='margin-top:16px'><span class='muted'>THIS PARCEL</span><div class='big'>"+s.weight+" <span style='font-size:20px;color:var(--sub)'>g</span></div></div>"+(s.last_video_id?"<div class='lbl' style='margin-top:14px'>Delivery clip</div><video src='/box/video/"+s.last_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video>":((s.last_photo_ids&&s.last_photo_ids.length)?"<div class='lbl' style='margin-top:14px'>Delivery proof · "+s.last_photo_ids.length+" shots</div><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:4px'>"+s.last_photo_ids.map((id,i)=>"<div style='flex:0 0 auto;text-align:center'><img src='/box/photo/"+id+"' style='height:160px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block' onclick='window.open(this.src)'><div class='muted' style='font-size:10px;margin-top:4px;letter-spacing:.5px'>"+(['FLAP OPEN','PARCEL IN','DELIVERY'][i]||('SHOT '+(i+1)))+"</div></div>").join("")+"</div>":(s.photo?"<div class='photo'><span style='font-size:30px'>📸</span>Delivery photo captured</div>":"")))+"<div style='display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'><span class='muted'>Box now holds "+s.parcels.length+" parcel"+(s.parcels.length>1?"s":"")+"</span><b style='color:var(--gold)'>total "+s.total+" g</b></div></div></div>";if(s.parcels&&s.parcels.length&&s.status!='idle'&&s.status!='delivered'){c.innerHTML+=plist(s);}}
+      else if(s.status=='delivered')c.innerHTML="<div class='card'><div class='dcard'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--green);font-size:16px'>📦 DELIVERED</b><span style='color:var(--green);font-size:22px'>✓</span></div><div style='margin-top:12px'><span class='badge'>🛍️ "+s.platform+"</span><span class='badge'>🪪 "+s.partner_id+"</span></div><div style='margin-top:16px'><span class='muted'>THIS PARCEL</span><div class='big'>"+s.weight+" <span style='font-size:20px;color:var(--sub)'>g</span></div></div>"+(s.last_video_id?"<div class='lbl' style='margin-top:14px'>Delivery clip</div><video src='/box/video/"+s.last_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid var(--line);background:#000;transform:rotate(180deg)'></video>":((s.last_photo_ids&&s.last_photo_ids.length)?"<div class='lbl' style='margin-top:14px'>Delivery proof · "+s.last_photo_ids.length+" shots</div><div style='display:flex;gap:8px;overflow-x:auto;padding-bottom:4px'>"+s.last_photo_ids.map((id,i)=>"<div style='flex:0 0 auto;text-align:center'><img src='/box/photo/"+id+"' style='height:160px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block' onclick='window.open(this.src)'><div class='muted' style='font-size:10px;margin-top:4px;letter-spacing:.5px'>"+(['FLAP OPEN','PARCEL IN','DELIVERY'][i]||('SHOT '+(i+1)))+"</div></div>").join("")+"</div>":(s.photo?"<div class='photo'><span style='font-size:30px'>📸</span>Delivery photo captured</div>":"")))+"<div style='display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)'><span class='muted'>Box now holds "+s.parcels.length+" parcel"+(s.parcels.length>1?"s":"")+"</span><b style='color:var(--gold)'>total "+s.total+" g</b></div></div></div>";
+      else if(s.status=='failed')c.innerHTML="<div class='card' style='border:2px solid var(--red)'><div class='st' style='background:#FBECEA'><span class='em'>\u26A0\uFE0F</span><b style='color:var(--red);font-size:18px'>DELIVERY FAILED</b><br><span class='muted'>Flap khula par parcel nahi aaya"+(s.failed_at?' \u00B7 '+s.failed_at:'')+"</span>"+(s.failed_video_id?"<video src='/box/video/"+s.failed_video_id+"' controls playsinline style='width:100%;border-radius:12px;border:1px solid var(--line);background:#000;margin-top:12px'></video>":"")+"</div></div>";
+      if(s.parcels&&s.parcels.length&&s.status!='idle'&&s.status!='delivered'&&s.status!='failed'){c.innerHTML+=plist(s);}
+      c.innerHTML+=flog(s);}
     async function tick(){let s=await(await fetch('/state')).json();
       if(s.theft&&!theftShown){theftShown=true;startTheft();
         document.getElementById('theftbar').innerHTML="<div class='card' style='background:#FBECEA;border:2px solid var(--red);animation:glow 0.6s infinite'><div style='text-align:center'><span style='font-size:48px'>🚨</span><br><b style='font-size:22px;color:var(--red)'>THEFT ALERT</b><br><span class='muted'>Box pe chhedchhaad detect hui"+(s.theft_at?' · '+s.theft_at:'')+"</span><br><button class='b-red' onclick='ackTheft()' style='margin-top:12px'>Acknowledge &amp; stop alarm</button></div></div>";}
       else if(!s.theft&&theftShown){theftShown=false;stopTheft();document.getElementById('theftbar').innerHTML='';}
-      let key=s.status+'|'+s.partner_id+'|'+(s.parcels?s.parcels.length:0)+'|'+(s.last_photo_ids?s.last_photo_ids.length:0)+'|'+(s.last_video_id||0)+'|'+(s.theft?'T':'');
+      if(s.owner_removed&&!removedShown){removedShown=true;bell();
+        document.getElementById('removedbar').innerHTML="<div class='card gold' style='text-align:center'><span class='em'>\uD83D\uDCE4</span><br><b style='color:var(--gold);font-size:17px'>Owner removed a parcel</b><br><span class='muted'>"+(s.owner_removed_at?s.owner_removed_at+' \u00B7 ':'')+"box se nikala</span><br><button class='b-dark' onclick='ackRemoved()' style='margin-top:10px;width:auto;padding:8px 20px'>OK</button></div>";}
+      else if(!s.owner_removed&&removedShown){removedShown=false;document.getElementById('removedbar').innerHTML='';}
+      let key=s.status+'|'+s.partner_id+'|'+(s.parcels?s.parcels.length:0)+'|'+(s.last_photo_ids?s.last_photo_ids.length:0)+'|'+(s.last_video_id||0)+'|'+(s.theft?'T':'')+'|'+(s.failed_log?s.failed_log.length:0);
       if(key===last){return;}                  // nothing changed -> no redraw (kills flicker)
       let statusChanged = !last || last.split('|')[0]!==s.status;
       stopRing();                              // any change stops the ring loop
@@ -423,6 +434,34 @@ def btheft():                                  # v80: Pi se theft -> owner app r
 @app.route("/box/theft_clear")
 def btheft_clear():                            # owner ne acknowledge kiya -> alarm band
     S["theft"]=False
+    return jsonify(ok=True)
+
+# ---- 88_ext: owner ne parcel nikala (Pi weight-drop se detect -> post) ----
+@app.route("/box/removed",methods=["POST"])
+def bremoved():
+    if S["parcels"]:
+        S["parcels"].pop()                     # aakhri parcel nikla
+    S["total"]=sum(p["w"] for p in S["parcels"])
+    S["owner_removed"]=True; S["owner_removed_at"]=ist_stamp()
+    return jsonify(ok=True, count=len(S["parcels"]), total=S["total"])
+@app.route("/box/owner_removed_clear")
+def bremoved_clear():
+    S["owner_removed"]=False
+    return jsonify(ok=True)
+
+# ---- 88_ext: delivery FAILED (flap khula par parcel nahi aaya) ----
+@app.route("/box/failed",methods=["POST"])
+def bfailed():
+    d=request.get_json() or {}
+    vid=S.get("last_video_id")
+    if vid and S["parcels"] and S["parcels"][-1].get("video_id")==vid:
+        S["parcels"][-1]["video_id"]=None      # failed clip galti se parcel pe na lage
+    S["failed_log"].insert(0, {"t":ist_stamp(), "reason":d.get("reason",""),
+                               "platform":S.get("platform",""), "pid":S.get("partner_id",""),
+                               "video_id":vid})
+    S["failed_log"]=S["failed_log"][:10]
+    S["failed_at"]=ist_stamp(); S["failed_video_id"]=vid
+    setst("failed")
     return jsonify(ok=True)
 @app.route("/box/delivered",methods=["POST"])
 def bdel():
