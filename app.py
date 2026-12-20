@@ -18,7 +18,8 @@ def fresh():
             "theft":False, "theft_at":"", "theft_video_id":None,
             # v92: delivery-failed + owner-removed
             "failed_at":"", "failed_video_id":None, "failed_log":[],
-            "owner_removed":False, "owner_removed_at":""}
+            "owner_removed":False, "owner_removed_at":"",
+            "owner_pickup":False, "owner_pickup_at":0}   # v92g: owner-pickup mode (theft off)
 S = fresh()
 PHOTOS = {}        # id -> (content_type, raw_bytes) : asli camera photos Pi se
 _photo_seq = 0
@@ -283,6 +284,11 @@ def owner():
       <button class='b-gold' onclick='openBox()'>🔓  Open box for courier</button>
       <div class='muted' style='font-size:11px;margin-top:6px'>Box khulega · clip record hogi · drop ke baad khud lock</div>
     </div>
+    <div class='card' style='text-align:center'>
+      <div class='lbl' style='margin:0 0 2px'>Apna parcel lena hai?</div>
+      <button class='b-dark' onclick='ownerPickup()' style='border:1px solid var(--gold);color:var(--gold)'>📥  Owner Pickup (alarm off)</button>
+      <div id='pickupMsg' class='muted' style='font-size:11px;margin-top:6px'>Pehle ye dabao, phir box se parcel lo — 90s tak theft alarm nahi bajega</div>
+    </div>
     <div style='text-align:right;margin:-2px 2px 8px'><button class='b-dark' onclick='refresh()' style='width:auto;padding:7px 15px;font-size:13px'>🔄 Refresh</button></div>
     <div id='theftbar'></div>
     <div id='removedbar'></div>
@@ -304,6 +310,7 @@ def owner():
     function stopTheft(){if(theftTimer){clearInterval(theftTimer);theftTimer=null;}}
     async function ackTheft(){stopTheft();await fetch('/box/theft_clear');last=null;tick();}
     async function openBox(){await fetch('/owner/open',{method:'POST'});last=null;tick();}
+    async function ownerPickup(){await fetch('/owner/pickup',{method:'POST'});var m=document.getElementById('pickupMsg');if(m)m.innerHTML="<b style='color:var(--green)'>\u2705 Pickup ON \u2014 90s tak alarm OFF, ab box se parcel lo</b>";}
     async function ackRemoved(){await fetch('/box/owner_removed_clear');removedShown=false;last=null;tick();}
     function flog(s){if(!s.failed_log||!s.failed_log.length)return"";
       let rows=s.failed_log.map(function(f){return "<div style='padding:10px 0;border-bottom:1px solid var(--line)'><div style='display:flex;justify-content:space-between;align-items:center'><b style='color:var(--red);font-size:13px'>\u26A0\uFE0F DELIVERY FAILED</b><span class='muted' style='font-size:11px'>🕐 "+(f.t||'')+"</span></div><div class='muted' style='font-size:11px;margin-top:2px'>"+(f.platform||'Delivery')+(f.pid?' \u00B7 '+f.pid:'')+"</div>"+(f.video_id?"<video src='/box/video/"+f.video_id+"' controls playsinline preload='metadata' style='width:100%;border-radius:10px;border:1px solid var(--line);background:#000;transform:rotate(180deg);margin-top:8px'></video>":"<div class='muted' style='font-size:11px;margin-top:6px'>Parcel drop nahi hua</div>")+"</div>";}).join("");
@@ -431,8 +438,17 @@ def cmismatch():
 @app.route("/box/poll")
 def bpoll():
     _auto_idle()
+    if S.get("owner_pickup") and (time.time()-S.get("owner_pickup_at",0))>90:
+        S["owner_pickup"]=False      # v92g: 90s baad auto-off
     return jsonify(command=("unlock" if S["status"]=="approved" else "none"),status=S["status"],mode=S["mode"],
-                   otp=(S["otp"] if S["status"]=="otp_sent" else ""))
+                   otp=(S["otp"] if S["status"]=="otp_sent" else ""),
+                   owner_pickup=bool(S.get("owner_pickup")))   # v92g: Pi ko batao
+
+@app.route("/owner/pickup",methods=["POST","GET"])
+def opickup():
+    # v92g: owner ne "Owner Pickup" dabaya -> 90s tak weight drop = owner removed (no theft)
+    S["owner_pickup"]=True; S["owner_pickup_at"]=time.time()
+    return jsonify(ok=True)
 @app.route("/box/unlocked",methods=["POST"])
 def bunl():
     if S["status"]=="approved": setst("unlocked")
@@ -463,6 +479,7 @@ def bremoved():
         S["parcels"].pop()                     # aakhri parcel nikla
     S["total"]=sum(p["w"] for p in S["parcels"])
     S["owner_removed"]=True; S["owner_removed_at"]=ist_stamp()
+    S["owner_pickup"]=False   # v92g: pickup ho gaya -> mode off, theft wapas on
     return jsonify(ok=True, count=len(S["parcels"]), total=S["total"])
 @app.route("/box/owner_removed_clear")
 def bremoved_clear():
